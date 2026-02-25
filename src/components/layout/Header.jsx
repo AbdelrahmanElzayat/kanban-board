@@ -58,12 +58,12 @@ export default function Header() {
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-            //   width: "100%",
+              //   width: "100%",
               bgcolor: "#ccc",
             }}
           >
             <Typography
-              variant="h6"
+              variant="h1"
               noWrap
               component="div"
               sx={{
@@ -71,6 +71,7 @@ export default function Header() {
                 color: "#333",
                 fontWeight: "bold",
                 fontSize: "1.5rem",
+                letterSpacing: "0.05em",
               }}
             >
               kanban board

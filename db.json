@@ -5,6 +5,36 @@
       "title": "Design homepage",
       "description": "Include hero section",
       "column": "backlog"
+    },
+    {
+      "id": 2,
+      "title": "Design dashboard",
+      "description": "Responsive layout",
+      "column": "in progress"
+    },
+    {
+      "id": 3,
+      "title": "Review dashboard design",
+      "description": "Give feedback",
+      "column": "review"
+    },
+    {
+      "id": 4,
+      "title": "Update documentation",
+      "description": "Latest changes",
+      "column": "done"
+    },
+    {
+      "id": 1772058197439,
+      "title": "new adding",
+      "description": "description",
+      "column": "backlog"
+    },
+    {
+      "id": 1772058408369,
+      "title": "new",
+      "description": "new",
+      "column": "backlog"
     }
   ]
 }

@@ -1,5 +1,6 @@
 import Box from "@mui/material/Box";
 import Header from "./components/layout/Header";
+import TasksContainer from "./components/tasks-container/TasksContainer";
 
 const App = () => {
   return (
@@ -12,6 +13,17 @@ const App = () => {
       }}
     >
       <Header />
+      <main
+        style={{
+          flex: 1,
+          overflow: "hidden",
+          width: "100%",
+          height: "100%",
+          backgroundColor: "#ccc",
+        }}
+      >
+        <TasksContainer />
+      </main>
     </Box>
   );
 };
