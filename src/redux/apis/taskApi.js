@@ -3,7 +3,7 @@ import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 export const taskApi = createApi({
   reducerPath: "taskApi",
   baseQuery: fetchBaseQuery({
-    baseUrl: "http://localhost:4000",
+    baseUrl: "http://localhost:4000/",
   }),
   tagTypes: ["Tasks"],
   endpoints: (builder) => ({
@@ -33,7 +33,7 @@ export const taskApi = createApi({
     updateTask: builder.mutation({
       query: ({ id, ...updatedTask }) => ({
         url: `tasks/${id}`,
-        method: "PUT",
+        method: "PATCH",
         body: updatedTask,
       }),
       invalidatesTags: (result, error, { id }) => [{ type: "Tasks", id }],
@@ -45,10 +45,7 @@ export const taskApi = createApi({
         url: `tasks/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: (result, error, id) => [
-        { type: "Tasks", id },
-        { type: "Tasks", id: "LIST" },
-      ],
+      invalidatesTags: [{ type: "Tasks", id: "LIST" }],
     }),
   }),
 });

@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Container from "@mui/material/Container";
 import Grid from "@mui/material/Grid";
+import Box from "@mui/material/Box";
 
 import ListBox from "../list-box/ListBox";
 import AddEditTaskModal from "../modals/AddEditTaskModal";
 
 import {
-  closestCenter,
+  closestCorners,
   DndContext,
   DragOverlay,
   PointerSensor,
@@ -16,35 +17,64 @@ import {
 
 import { arrayMove } from "@dnd-kit/sortable";
 import ColumnTaskItem from "../list-box/Task";
-import { useGetTasksQuery } from "../../redux/apis/taskApi";
+import {
+  useDeleteTaskMutation,
+  useGetTasksQuery,
+  useUpdateTaskMutation,
+} from "../../redux/apis/taskApi";
+
 const TasksContainer = () => {
   const [activeItem, setActiveItem] = useState(null);
+  const originalColumnRef = useRef(null);
   const [editOpen, setEditOpen] = useState(false);
   const [editData, setEditData] = useState(null);
-  const { data, isLoading } = useGetTasksQuery();
 
-  const [columns, setColumns] = useState(data);
+  const { data, isLoading } = useGetTasksQuery();
+  const [deleteTask] = useDeleteTaskMutation();
+  const [editTask] = useUpdateTaskMutation();
+
+  const [columns, setColumns] = useState([]);
+  const columnsRef = useRef([]); // دايماً يحمل أحدث حالة للبيانات
+  const isFirstLoad = useRef(true);
+
   useEffect(() => {
-    if (!isLoading && data) {
+    if (!isLoading && data && isFirstLoad.current) {
       setColumns(data);
+      columnsRef.current = data;
+      isFirstLoad.current = false;
     }
-  }, [data]);
+  }, [isLoading, data]);
+
+  // تحديث الـ Ref مع كل تغيير في الـ State
+  useEffect(() => {
+    columnsRef.current = columns;
+  }, [columns]);
 
   const handleEditTask = (task) => {
     setEditData(task);
     setEditOpen(true);
   };
 
-  const handleDeleteTask = (id) => {
-    setColumns((prev) => prev?.filter((it) => it.id !== id));
+  const handleDeleteTask = async (id) => {
+    try {
+      await deleteTask(Number(id)).unwrap();
+      setColumns((prev) => prev.filter((it) => it.id !== id));
+    } catch (err) {
+      console.error("Delete failed", err);
+    }
   };
 
-  const handleEditSubmit = (updatedTask) => {
-    setColumns((prev) =>
-      prev.map((it) =>
-        it.id === updatedTask.id ? { ...it, ...updatedTask } : it,
-      ),
-    );
+  const handleEditSubmit = async (updatedTask) => {
+    try {
+      await editTask({ id: updatedTask.id, ...updatedTask }).unwrap();
+      setColumns((prev) =>
+        prev.map((it) =>
+          it.id === updatedTask.id ? { ...it, ...updatedTask } : it,
+        ),
+      );
+    } catch (err) {
+      console.error("Edit failed", err);
+    }
   };
 
   const columnsMeta = [
@@ -58,8 +88,9 @@ const TasksContainer = () => {
 
   const handleDragStart = (event) => {
     const { active } = event;
-    const found = columns.find((c) => c.id === active.id);
+    const found = columnsRef.current.find((c) => c.id === active.id);
     setActiveItem(found ?? null);
+    originalColumnRef.current = found?.column ?? null;
   };
 
   const handleDragOver = (event) => {
@@ -69,97 +100,69 @@ const TasksContainer = () => {
     const overIsColumn = columnsMeta.some((c) => c.id === over.id);
 
     setColumns((prev) => {
-      const activeIndex = prev.findIndex((p) => p.id === active.id);
-      if (activeIndex === -1) return prev;
-      const activeItem = prev[activeIndex];
+      const activeItem = prev.find((p) => p.id === active.id);
+      if (!activeItem) return prev;
 
+      let targetColumn = activeItem.column;
       if (overIsColumn) {
-        if (activeItem.column === over.id) return prev;
-        return prev.map((it) =>
-          it.id === active.id ? { ...it, column: over.id } : it,
-        );
+        targetColumn = over.id;
       } else {
         const overItem = prev.find((p) => p.id === over.id);
-        if (!overItem || activeItem.column === overItem.column) return prev;
-        return prev.map((it) =>
-          it.id === active.id ? { ...it, column: overItem.column } : it,
-        );
+        if (overItem) targetColumn = overItem.column;
       }
+
+      if (activeItem.column === targetColumn) return prev;
+
+      return prev.map((it) =>
+        it.id === active.id ? { ...it, column: targetColumn } : it,
+      );
     });
   };
 
-  const handleDragEnd = (event) => {
+  const handleDragEnd = async (event) => {
     const { active, over } = event;
-    if (!over) return;
-    if (active.id === over.id) return;
+    if (!over) {
+      setActiveItem(null);
+      return;
+    }
 
-    setColumns((prev) => {
-      const activeIndex = prev.findIndex((p) => p.id === active.id);
-      if (activeIndex === -1) return prev;
-      const activeItem = prev[activeIndex];
+    const activeItem = columnsRef.current.find((p) => p.id === active.id);
+    if (!activeItem) {
+      setActiveItem(null);
+      return;
+    }
 
-      // هل الـ `over` هو عمود ولا عنصر؟
+    const finalColumn = activeItem.column;
+    const columnChanged = finalColumn !== originalColumnRef.current;
+
+    // تحديث الترتيب النهائي محلياً
+    if (active.id !== over.id) {
       const overIsColumn = columnsMeta.some((c) => c.id === over.id);
-      if (overIsColumn) {
-        // drop على مساحة العمود -> نغيّر column للعنصر ونضعه في نهاية العمود الهدف
-        const newArr = prev?.filter((p) => p.id !== active.id);
-        const moved = { ...activeItem, column: over.id };
-        // نحافظ على ترتيب الأعمدة طبقاً لـ columnsMeta
-        const grouped = columnsMeta.flatMap((col) =>
-          col.id === over.id
-            ? // عند العمود الهدف، نأخذ عناصره من newArr ثم نلحق moved في النهاية
-              [...newArr.filter((it) => it.column === col.id), moved]
-            : newArr?.filter((it) => it.column === col.id),
-        );
-        return grouped;
-      } else {
-        // over هو عنصر تاني -> reorder أو move before/after حسب الأعمدة
-        const overIndex = prev.findIndex((p) => p.id === over.id);
-        if (overIndex === -1) return prev;
-        const overItem = prev[overIndex];
-
-        // حالة داخل نفس العمود -> reorder داخل العمود
-        if (activeItem.column === overItem.column) {
-          const colId = activeItem.column;
-          const columnItems = prev?.filter((it) => it.column === colId);
-          const from = columnItems.findIndex((it) => it.id === active.id);
-          const to = columnItems.findIndex((it) => it.id === over.id);
-          const newColumnItems = arrayMove(columnItems, from, to);
-
-          // نبني الـ flat array حسب ترتيب columnsMeta
-          const grouped = columnsMeta.flatMap((col) =>
-            col.id === colId
-              ? newColumnItems
-              : prev?.filter((it) => it.column === col.id),
-          );
-          return grouped;
+      setColumns((prev) => {
+        const activeIdx = prev.findIndex((i) => i.id === active.id);
+        if (overIsColumn) {
+          const filtered = prev.filter((i) => i.id !== active.id);
+          return [...filtered, { ...prev[activeIdx], column: over.id }];
         } else {
-          // move لعمود تاني: نغير column للـ activeItem ونضعه قبل الـ overItem
-          const updatedActive = { ...activeItem, column: overItem.column };
-          const withoutActive = prev?.filter((it) => it.id !== active.id);
-
-          // نبني مصفوفة جديدة: للـ column الهدف، نضع العناصر مع inserted element قبل overItem
-          const grouped = columnsMeta.flatMap((col) => {
-            if (col.id !== overItem.column) {
-              return withoutActive?.filter((it) => it.column === col.id);
-            } else {
-              const targetItems = withoutActive?.filter(
-                (it) => it.column === col.id,
-              );
-              const idx = targetItems.findIndex((it) => it.id === over.id);
-              if (idx === -1) return [...targetItems, updatedActive];
-              return [
-                ...targetItems.slice(0, idx),
-                updatedActive,
-                ...targetItems.slice(idx),
-              ];
-            }
-          });
-
-          return grouped;
+          const overIdx = prev.findIndex((i) => i.id === over.id);
+          return arrayMove(prev, activeIdx, overIdx);
         }
+      });
+    }
+
+    if (columnChanged) {
+      try {
+        await editTask({
+          id: activeItem.id,
+          column: finalColumn,
+        }).unwrap();
+      } catch (err) {
+        console.error("Sync failed", err);
       }
-    });
+    }
+
+    setActiveItem(null);
+    originalColumnRef.current = null;
   };
 
   return (
@@ -167,7 +170,7 @@ const TasksContainer = () => {
       <Container maxWidth="xl" sx={{ mt: 4, mb: 4, height: "100%" }}>
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCenter}
+          collisionDetection={closestCorners}
           onDragStart={handleDragStart}
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
@@ -179,8 +182,7 @@ const TasksContainer = () => {
                   id={col.id}
                   title={col.title}
                   color={col.color}
-                  setColumns={setColumns}
-                  items={columns?.filter((item) => item.column === col.id)}
+                  items={columns.filter((item) => item.column === col.id)}
                   onEdit={handleEditTask}
                   onDelete={handleDeleteTask}
                 />
@@ -189,11 +191,13 @@ const TasksContainer = () => {
           </Grid>
           <DragOverlay>
             {activeItem ? (
-              <ColumnTaskItem
-                id={activeItem.id}
-                title={activeItem.title}
-                description={activeItem.description}
-              />
+              <Box sx={{ transform: "rotate(3deg)", opacity: 0.8, cursor: "grabbing" }}>
+                <ColumnTaskItem
+                  id={activeItem.id}
+                  title={activeItem.title}
+                  description={activeItem.description}
+                />
+              </Box>
             ) : null}
           </DragOverlay>
         </DndContext>
