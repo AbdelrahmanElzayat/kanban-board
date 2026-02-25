@@ -1,5 +1,41 @@
 # React + Vite
 
+
+# Kanban Todo List Project
+
+## 🌐 Project Link
+
+## note that project data not loaded pefore run server locally 
+
+https://kanban-todolist.netlify.app/
+
+## 📦 Installation Guide
+
+### 1. Clone the Repository
+If you want to run the project locally, clone the repository or download it as ZIP:
+
+git clone <repo-link>
+
+## 2- Run the following command to install all required packages:
+npm install
+
+## 3- This project uses JSON Server for mock backend data.
+Run:
+npm run server
+npx json-server --watch db.json --port 4000
+
+## 4- Open another terminal window and run:
+npm run dev
+
+## 5-Then open your browser and visit:
+http://localhost:5173
+
+Notes
+Make sure Node.js is installed on your machine.
+If you face any issue, try deleting node_modules and reinstalling dependencies:
+rm -rf node_modules
+npm install
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
