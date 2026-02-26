@@ -8,7 +8,6 @@ import Stack from "@mui/material/Stack";
 
 const AddEditTaskModal = ({ open, setOpen, onSubmit, initialData = null }) => {
   const isEditMode = Boolean(initialData);
-
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
 

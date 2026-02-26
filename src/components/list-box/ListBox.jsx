@@ -38,22 +38,14 @@ const ListBox = ({
         borderRadius: "8px",
         border: "1px solid rgba(0,0,0,0.1)",
         maxHeight: "800px",
-        overflow: "auto",
+        overflow: "hidden",
       }}
     >
       {/* title of column */}
-      <Box
-        sx={{
-          borderRadius: 1,
-          display: "flex",
-          alignItems: "center",
-          p: 2,
-          mb: 2,
-        }}
-      >
+      {/* title */}
+      <Box sx={{ display: "flex", alignItems: "center", p: 2 }}>
         <CircleIcon sx={{ color, fontSize: "0.75rem", mr: 1 }} />
         <Typography
-          variant="h2"
           sx={{
             fontWeight: 600,
             color: "#333",
@@ -66,41 +58,47 @@ const ListBox = ({
         </Typography>
       </Box>
 
-      {/* list of tasks */}
-      <ColumnTasks id={id}>
-        <SortableContext
-          items={items.map((it) => it.id)}
-          strategy={verticalListSortingStrategy}
-        >
-          {items.map((it, index) => (
-            <ColumnTaskItem
-              key={it.id}
-              id={it.id}
-              index={index}
-              title={it.title}
-              description={it.description}
-              onEdit={onEdit}
-              onDelete={onDelete}
-            />
-          ))}
-        </SortableContext>
-      </ColumnTasks>
+      {/* tasks list */}
+      <Box sx={{ flex: 1, overflowY: "auto", px: 1 }}>
+        <ColumnTasks id={id}>
+          <SortableContext
+            items={items.map((it) => it.id)}
+            strategy={verticalListSortingStrategy}
+          >
+            {items.map((it, index) => (
+              <ColumnTaskItem
+                key={it.id}
+                id={it.id}
+                index={index}
+                title={it.title}
+                description={it.description}
+                column={it.column}
+                color={color}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
+            ))}
+          </SortableContext>
+        </ColumnTasks>
+      </Box>
 
       {/* add task button */}
-      <Button
-        onClick={() => setAddOpen(true)}
-        sx={{
-          border: "1px solid #ccc",
-          mx: "10px",
-          fontSize: "0.75rem",
-          my: 2,
-          fontWeight: 600,
-          color: "#555",
-          p: "4px 40px",
-        }}
-      >
-        + add task
-      </Button>
+      {/* add button */}
+      <Box sx={{ p: 2 }}>
+        <Button
+          fullWidth
+          onClick={() => setAddOpen(true)}
+          sx={{
+            border: "1px solid #ccc",
+            fontSize: "0.75rem",
+            fontWeight: 600,
+            color: "#555",
+            py: "6px",
+          }}
+        >
+          + add task
+        </Button>
+      </Box>
 
       <AddEditTaskModal
         open={addOpen}

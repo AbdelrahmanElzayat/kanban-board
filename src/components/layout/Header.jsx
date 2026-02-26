@@ -5,6 +5,8 @@ import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import InputBase from "@mui/material/InputBase";
 import SearchIcon from "@mui/icons-material/Search";
+import { useSearch } from "../../context/SearchContext";
+import { useRef } from "react";
 
 const Search = styled("div")(({ theme }) => ({
   position: "relative",
@@ -49,6 +51,17 @@ const StyledInputBase = styled(InputBase)(({ theme }) => ({
 }));
 
 export default function Header() {
+  const { search, setSearch } = useSearch();
+  const timeoutRef = useRef();
+
+  const handleSearch = (value) => {
+    clearTimeout(timeoutRef.current);
+
+    timeoutRef.current = setTimeout(() => {
+      setSearch(value);
+    }, 300);
+  };
+
   return (
     <header style={{ width: "100%" }}>
       <Box>
@@ -84,6 +97,8 @@ export default function Header() {
                 placeholder="Search…"
                 inputProps={{ "aria-label": "search" }}
                 sx={{ color: "#333" }}
+                value={search}
+                onChange={(e) => handleSearch(e.target.value)}
               />
             </Search>
           </Toolbar>

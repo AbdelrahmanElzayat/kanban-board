@@ -30,6 +30,7 @@ const TasksContainer = () => {
   const [editData, setEditData] = useState(null);
 
   const { data, isLoading } = useGetTasksQuery();
+
   const [deleteTask] = useDeleteTaskMutation();
   const [editTask] = useUpdateTaskMutation();
 
@@ -68,7 +69,7 @@ const TasksContainer = () => {
     try {
       await editTask({ id: updatedTask.id, ...updatedTask }).unwrap();
       setColumns((prev) =>
-        prev.map((it) =>
+        prev?.map((it) =>
           it.id === updatedTask.id ? { ...it, ...updatedTask } : it,
         ),
       );
@@ -185,13 +186,20 @@ const TasksContainer = () => {
                   items={columns.filter((item) => item.column === col.id)}
                   onEdit={handleEditTask}
                   onDelete={handleDeleteTask}
+                  setColumns={setColumns}
                 />
               </Grid>
             ))}
           </Grid>
           <DragOverlay>
             {activeItem ? (
-              <Box sx={{ transform: "rotate(3deg)", opacity: 0.8, cursor: "grabbing" }}>
+              <Box
+                sx={{
+                  transform: "rotate(3deg)",
+                  opacity: 0.8,
+                  cursor: "grabbing",
+                }}
+              >
                 <ColumnTaskItem
                   id={activeItem.id}
                   title={activeItem.title}

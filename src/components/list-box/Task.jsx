@@ -8,7 +8,7 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 
-const Task = ({ id, title, description, onEdit, onDelete }) => {
+const Task = ({ id, title, description, column, color, onEdit, onDelete }) => {
   const [anchorEl, setAnchorEl] = useState(null);
 
   const {
@@ -68,6 +68,17 @@ const Task = ({ id, title, description, onEdit, onDelete }) => {
         </Typography>
         <Typography sx={{ fontSize: "0.8rem", color: "text.secondary" }}>
           {description}
+        </Typography>
+        <Typography
+          sx={{
+            fontSize: "0.7rem",
+            color,
+            fontWeight: 600,
+            textTransform: "uppercase",
+            letterSpacing: "0.04em",
+          }}
+        >
+          {column}
         </Typography>
       </Box>
 
